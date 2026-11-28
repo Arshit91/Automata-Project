@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AutomataLab: Mealy ⇄ Moore Converter with Output Preservation</title>
+    <!-- Google Fonts for sleek academic typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+    <!-- Header Navigation Bar -->
+    <header class="header">
+        <div class="header-container">
+            <div class="brand">
+                <div class="brand-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="18" cy="5" r="3"></circle>
+                        <circle cx="6" cy="12" r="3"></circle>
+                        <circle cx="18" cy="19" r="3"></circle>
+                        <line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line>
+                        <line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line>
+                    </svg>
+                </div>
+                <div class="brand-text">
+                    <h1>AutomataLab <span class="badge-tag">Mealy ⇄ Moore</span></h1>
+                    <p>FSM Conversion & Output Behavior Preservation</p>
+                </div>
+            </div>
+
+            <!-- Header Controls: Mode Selector, Theme -->
+            <div class="header-controls">
+                <div class="mode-toggle" id="modeToggle">
+                    <button class="mode-btn active" data-mode="mealy-to-moore" id="btnMealyToMoore">
+                        <span>🔀</span> Mealy ➔ Moore
+                    </button>
+                    <button class="mode-btn" data-mode="moore-to-mealy" id="btnMooreToMealy">
+                        <span>🔁</span> Moore ➔ Mealy
+                    </button>
+                </div>
+
+                <button class="btn btn-outline" id="btnInfoModal" title="Theory & Instructions">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="16" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <span>Theory</span>
+                </button>
+
+                <button class="btn btn-icon btn-outline" id="btnThemeToggle" title="Toggle Dark/Light Theme">
+                    🌙
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-container">
+
+        <!-- Dual Column Machine Section -->
+        <section class="machines-grid">
+
+            <!-- LEFT: Source Machine (Editable) -->
+            <div class="machine-card" id="sourceMachineCard">
+                <div class="machine-card-header">
+                    <div class="card-title-group">
+                        <span class="card-sub-badge badge-source" id="sourceBadge">SOURCE</span>
+                        <h2 id="sourceTitle">Source: Mealy Machine</h2>
+                    </div>
+                    <button class="btn btn-primary" id="btnReconvertSource">
+                        <span>⚡ Convert</span>
+                    </button>
+                </div>
+
+                <!-- Config Bar: States, Alphabet, Outputs, Start State -->
+                <div class="machine-config-bar">
+                    <div class="config-item">
+                        <label for="inputStates">States (Q):</label>
+                        <input type="text" class="input-text" id="inputStates" value="q0, q1, q2" placeholder="q0, q1, q2">
+                    </div>
+                    <div class="config-item">
+                        <label for="inputAlphabet">Inputs (Σ):</label>
+                        <input type="text" class="input-text" id="inputAlphabet" value="0, 1" placeholder="0, 1" style="width: 80px;">
+                    </div>
+                    <div class="config-item">
+                        <label for="inputOutputs">Outputs (Γ):</label>
+                        <input type="text" class="input-text" id="inputOutputs" value="0, 1" placeholder="0, 1" style="width: 80px;">
+                    </div>
+                    <div class="config-item">
+                        <label for="selectStartState">Start (q₀):</label>
+                        <select class="input-select" id="selectStartState">
+                            <option value="q0">q0</option>
+                        </select>
+                    </div>
+                    <div class="config-item">
+                        <button class="btn btn-secondary" id="btnApplyConfig" title="Apply alphabet and state changes">
+                            Apply
+                        </button>
+                    </div>
+                </div>
+
+                <!-- View Switcher (Table vs Diagram) -->
+                <div class="view-tabs-header">
+                    <div class="view-tabs">
+                        <button class="view-tab-btn active" data-target="sourceTableTab" id="btnSourceTabTable">
+                            <span>📋</span> Transition Table
+                        </button>
+                        <button class="view-tab-btn" data-target="sourceGraphTab" id="btnSourceTabGraph">
+                            <span>🕸️</span> State Diagram
+                        </button>
+                    </div>
+                    <span style="font-size: 0.72rem; color: var(--text-muted);" id="sourceStateCountLabel">3 states</span>
+                </div>
+
+                <!-- View Contents -->
+                <div class="view-content">
+                    <!-- Tab 1: Table -->
+                    <div class="table-container" id="sourceTableTab">
+                        <table class="fsm-table" id="sourceTransitionTable">
+                            <!-- Injected by JavaScript -->
+                        </table>
+                    </div>
+
+                    <!-- Tab 2: Interactive Canvas -->
+                    <div class="canvas-container" id="sourceGraphTab" style="display: none;">
+                        <canvas id="sourceCanvas"></canvas>
+                        <div class="canvas-legend">💡 Drag nodes to rearrange • Scroll to zoom • Drag background to pan</div>
+                        <div class="canvas-floating-controls">
+                            <button id="btnZoomInSource" title="Zoom In">+</button>
+                            <button id="btnZoomOutSource" title="Zoom Out">−</button>
+                            <button id="btnResetViewSource" title="Reset Layout & View">⟲</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Source Actions Toolbar -->
+                <div class="table-actions-bar">
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-outline" id="btnAddState" style="font-size: 0.78rem; padding: 4px 10px;">
+                            + Add State
+                        </button>
+                    </div>
+                    <button class="btn btn-outline" id="btnResetDefaultSource" style="font-size: 0.78rem; padding: 4px 10px;">
+                        Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- CENTER: Conversion Divider / Trigger Button -->
+            <div class="conversion-divider">
+                <button class="convert-action-btn" id="btnConvertCenter" title="Convert machine according to automata equivalence rules">
+                    <span class="convert-arrow-icon">➔</span>
+                    <span>Convert Machine</span>
+                </button>
+            </div>
+
+            <!-- RIGHT: Target Machine (Converted Output) -->
+            <div class="machine-card" id="targetMachineCard">
+                <div class="machine-card-header">
+                    <div class="card-title-group">
+                        <span class="card-sub-badge badge-target" id="targetBadge">CONVERTED TARGET</span>
+                        <h2 id="targetTitle">Target: Converted Moore Machine</h2>
+                    </div>
+                    <span class="badge-tag" id="conversionStatusBadge">Equivalence Preserved</span>
+                </div>
+
+                <!-- Info Bar -->
+                <div class="machine-config-bar" style="justify-content: space-between;">
+                    <div style="font-size: 0.8rem; color: var(--text-secondary);" id="targetSummaryInfo">
+                        Target States: <strong style="color: var(--accent-green);" id="targetStatesCount">4</strong> |
+                        Start State: <strong style="color: var(--accent-blue);" id="targetStartStateDisplay">q0_start</strong>
+                    </div>
+                    <div>
+                        <span style="font-size: 0.75rem; color: var(--text-muted);">Output Function: <strong style="color: var(--text-primary);" id="targetOutputRuleLabel">λ : Q → Γ</strong></span>
+                    </div>
+                </div>
+
+                <!-- View Switcher (Table vs Diagram) -->
+                <div class="view-tabs-header">
+                    <div class="view-tabs">
+                        <button class="view-tab-btn active" data-target="targetTableTab" id="btnTargetTabTable">
+                            <span>📋</span> Transition Table
+                        </button>
+                        <button class="view-tab-btn" data-target="targetGraphTab" id="btnTargetTabGraph">
+                            <span>🕸️</span> State Diagram
+                        </button>
+                    </div>
+                    <span style="font-size: 0.72rem; color: var(--text-muted);" id="targetStateCountLabel">4 states</span>
+                </div>
+
+                <!-- View Contents -->
+                <div class="view-content">
+                    <!-- Tab 1: Table -->
+                    <div class="table-container" id="targetTableTab">
+                        <table class="fsm-table" id="targetTransitionTable">
+                            <!-- Injected by JavaScript -->
+                        </table>
+                    </div>
+
+                    <!-- Tab 2: Interactive Canvas -->
+                    <div class="canvas-container" id="targetGraphTab" style="display: none;">
+                        <canvas id="targetCanvas"></canvas>
+                        <div class="canvas-legend">💡 Converted machine diagram with split states & mapped outputs</div>
+                        <div class="canvas-floating-controls">
+                            <button id="btnZoomInTarget" title="Zoom In">+</button>
+                            <button id="btnZoomOutTarget" title="Zoom Out">−</button>
+                            <button id="btnResetViewTarget" title="Reset Layout & View">⟲</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Target Actions Toolbar -->
+                <div class="table-actions-bar">
+                    <span style="font-size: 0.78rem; color: var(--text-secondary);">Converted automatically from source machine.</span>
+                    <button class="btn btn-outline" id="btnExportJSON" style="font-size: 0.78rem; padding: 4px 10px;">
+                        Export JSON
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- Conversion Steps Breakdown Accordion Card -->
+        <section class="steps-card" id="conversionStepsSection">
+            <div class="steps-card-header" id="stepsCardHeader">
+                <h3>
+                    <span>🔍</span>
+                    <span>Theoretical Conversion Breakdown & Step-by-Step Logic</span>
+                </h3>
+                <span id="stepsToggleIcon" style="color: var(--text-muted); font-size: 0.85rem;">▲ Click to Collapse</span>
+            </div>
+            <div class="steps-content" id="stepsContentContainer">
+                <!-- Dynamically generated step boxes -->
+            </div>
+        </section>
+
+        <!-- Live Output Behavior Simulator Panel -->
+        <section class="simulator-card">
+            <div class="simulator-header">
+                <div class="simulator-title-group">
+                    <h3>
+                        <span>🧪</span>
+                        <span>Synchronized Execution & Output Behavior Verification</span>
+                    </h3>
+                    <p>Enter an input string to trace how both machines execute step-by-step and verify identical output generation.</p>
+                </div>
+                <div class="badge-tag" style="background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); border-color: rgba(56, 189, 248, 0.3);">
+                    Dual Simulation Mode
+                </div>
+            </div>
+
+            <!-- Simulation Controls & Input Bar -->
+            <div class="sim-controls-bar">
+                <div class="sim-input-group">
+                    <label for="simInputString">Input String (w):</label>
+                    <input type="text" class="input-text" id="simInputString" value="101101" placeholder="e.g. 10101">
+                    <div class="preset-inputs" id="sampleInputPills">
+                        <!-- Sample input chips injected by JS -->
+                    </div>
+                </div>
+
+                <div class="sim-playback-group">
+                    <button class="btn btn-outline btn-icon" id="btnSimReset" title="Reset to Start (t = 0)">
+                        ⏮
+                    </button>
+                    <button class="btn btn-outline btn-icon" id="btnSimStepBack" title="Step Backward">
+                        ◀
+                    </button>
+                    <button class="btn btn-primary" id="btnSimPlay" style="min-width: 90px;">
+                        <span>▶ Play</span>
+                    </button>
+                    <button class="btn btn-outline btn-icon" id="btnSimStepForward" title="Step Forward">
+                        ▶
+                    </button>
+
+                    <div class="speed-slider-group">
+                        <label for="simSpeed">Speed:</label>
+                        <input type="range" id="simSpeed" min="200" max="1800" step="100" value="800">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Equivalence Banner -->
+            <div class="equivalence-banner" id="equivalenceBanner">
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <span>✅</span>
+                    <span id="equivalenceBannerText">Output behavior verified: For input length n, Mealy produces n symbols and Moore produces n+1 symbols with identical transition outputs.</span>
+                </div>
+                <div style="font-size: 0.75rem; color: var(--text-secondary);" id="simStepIndicator">
+                    Step: 0 / 6
+                </div>
+            </div>
+
+            <!-- Dual Output Meters Grid -->
+            <div class="sim-meters-grid">
+                <!-- Source Machine Output Meter -->
+                <div class="meter-card">
+                    <div class="meter-header">
+                        <span class="meter-title" id="sourceMeterTitle">Source Machine Output Stream (Mealy)</span>
+                        <span style="font-size: 0.75rem; color: var(--accent-blue);" id="sourceCurrentStateTag">Current State: q0</span>
+                    </div>
+                    <div class="meter-stream" id="sourceOutputStream">
+                        <span class="stream-char text-muted">_</span>
+                    </div>
+                </div>
+
+                <!-- Target Machine Output Meter -->
+                <div class="meter-card">
+                    <div class="meter-header">
+                        <span class="meter-title" id="targetMeterTitle">Target Machine Output Stream (Moore)</span>
+                        <span style="font-size: 0.75rem; color: var(--accent-green);" id="targetCurrentStateTag">Current State: q0_start</span>
+                    </div>
+                    <div class="meter-stream" id="targetOutputStream">
+                        <span class="stream-char text-muted">_</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step Execution Trace Table -->
+            <div class="sim-trace-container">
+                <table class="sim-trace-table" id="simTraceTable">
+                    <thead>
+                        <tr>
+                            <th>Step (t)</th>
+                            <th>Input</th>
+                            <th>Source Transition</th>
+                            <th>Source Output</th>
+                            <th>Target Transition</th>
+                            <th>Target Output</th>
+                            <th>Output Match</th>
+                        </tr>
+                    </thead>
+                    <tbody id="simTraceTableBody">
+                        <!-- Filled dynamically -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>AutomataLab &bull; Formal Language & Automata Theory Project &bull; Preserving and Displaying FSM Output Behavior</p>
+    </footer>
+
+    <!-- Theory & Instructions Modal -->
+    <div class="modal-overlay" id="infoModal">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>📖 Mealy & Moore Machine Theory & Conversion Rules</h3>
+                <button class="btn btn-icon btn-outline" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <h4>1. Formal Definitions</h4>
+                    <p>
+                        A <strong>Mealy Machine</strong> is a 6-tuple <code>(Q, Σ, Γ, δ, λ, q₀)</code> where the output function <code>λ : Q × Σ → Γ</code> depends on both the current state and the current input symbol.
+                    </p>
+                    <p style="margin-top: 0.5rem;">
+                        A <strong>Moore Machine</strong> is a 6-tuple <code>(Q, Σ, Γ, δ, λ, q₀)</code> where the output function <code>λ : Q → Γ</code> depends solely on the current state.
+                    </p>
+                </div>
+
+                <div>
+                    <h4>2. Output Behavior & Length Equivalence</h4>
+                    <p>
+                        For an input string of length <em>n</em> (a₁ a₂ ... aₙ):
+                    </p>
+                    <ul style="padding-left: 1.25rem; margin-top: 0.35rem;">
+                        <li><strong>Mealy Machine</strong> outputs <em>n</em> symbols (y₁ y₂ ... yₙ) emitted during each transition.</li>
+                        <li><strong>Moore Machine</strong> outputs <em>n + 1</em> symbols (y₀ y₁ y₂ ... yₙ) because it emits initial output y₀ = λ(q₀) before consuming any inputs.</li>
+                        <li><strong>Equivalence:</strong> When converting between machines, the sequence of outputs for all subsequent inputs (y₁ y₂ ... yₙ) is 100% identical!</li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4>3. Mealy to Moore Conversion Procedure</h4>
+                    <ol style="padding-left: 1.25rem; margin-top: 0.35rem;">
+                        <li>For each state <em>q</em>, identify all distinct outputs entering <em>q</em> across all transitions.</li>
+                        <li>Split state <em>q</em> into multiple states <em>q_y</em> for each incoming output <em>y</em>. Assign state output λ'(q_y) = y.</li>
+                        <li>If the start state has incoming transitions, create an initial state <em>q0_start</em> with default output.</li>
+                        <li>Replicate outgoing transitions: If δ(q, a) = p with output o in Mealy, then in Moore δ'(q_y, a) = p_o.</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <h4>4. Moore to Mealy Conversion Procedure</h4>
+                    <ol style="padding-left: 1.25rem; margin-top: 0.35rem;">
+                        <li>Keep the same set of states: Q_Mealy = Q_Moore and start state q0.</li>
+                        <li>For each transition δ(q, a) = p in Moore, assign Mealy transition output λ(q, a) = λ_Moore(p).</li>
+                    </ol>
+                </div>
+
+                <div>
+                    <h4>5. Graph Canvas Controls</h4>
+                    <p>
+                        • <strong>Drag Nodes:</strong> Click and hold any circular state node to reposition it.<br>
+                        • <strong>Zoom:</strong> Scroll your mouse wheel inside the canvas or use the +/- buttons.<br>
+                        • <strong>Pan:</strong> Click and drag on empty canvas space to pan around.<br>
+                        • <strong>Highlighting:</strong> During simulation playback, the active state and active transition edge light up in real-time.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/models.js"></script>
+    <script src="js/converter.js"></script>
+    <script src="js/presets.js"></script>
+    <script src="js/visualizer.js"></script>
+    <script src="js/simulator.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
+
